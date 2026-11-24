@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { TrendingUp, ChevronLeft, Upload, X } from 'lucide-react';
+import { TrendingUp, ChevronLeft, Upload, Trash2, X } from 'lucide-react';
 
 const brandItems = [
   { label: 'Hitachi', href: '/hitachi', initial: 'H' },
@@ -70,6 +70,13 @@ function SidebarContent({
             href="/uploads"
             label="Upload History"
             icon={Upload}
+            collapsed={collapsed}
+            onClick={onLinkClick}
+          />
+          <NavItem
+            href="/delete"
+            label="Delete Records"
+            icon={Trash2}
             collapsed={collapsed}
             onClick={onLinkClick}
           />

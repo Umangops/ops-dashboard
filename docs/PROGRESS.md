@@ -204,3 +204,28 @@ Long session fixing two main issues:
 - Dropped triggers `tg_hitachi_search` (hitachi_records) and `tg_godrej_search` (godrej_records).
 - Dropped `search_text` column from all three tables (`hitachi_records`, `godrej_records`, `samsung_records`).
 - Space not immediately visible — PostgreSQL marks space as dead tuples; autovacuum reclaims it in background (15-30 min).
+
+### 2026-11-24 (Session 2)
+**Delete Records feature + Import Templates**
+
+**Delete Records (`/delete` page):**
+- New sidebar link "Delete Records" (Trash2 icon) under Admin section.
+- `lib/delete.ts`: `previewDelete` (parse file → check DB existence per brand in 500-row chunks) + `executeDelete` (delete in 500-row chunks to avoid URL length limits → log to imports table with `type: 'delete'`).
+- `components/DeletePage.tsx`: multi-step UI — idle (file upload), parsing, preview (found/not found tiles + table), deleting, done (result tiles).
+- `app/(dashboard)/delete/page.tsx`: server component with admin auth guard.
+- File format: CSV/Excel with two columns — `Plan ID` and `Brand` (Hitachi/Godrej/Samsung).
+- Preview shows: Total in File / Will Delete / Not Found / Invalid Brand tiles + table (capped at 200 rows).
+- Confirm button disabled when foundCount = 0.
+
+**Imports table — `type` column:**
+- SQL: `ALTER TABLE imports ADD COLUMN IF NOT EXISTS type text DEFAULT 'import'`.
+- Upload History table now shows a Type badge (green "Import" / red "Delete") per row.
+- Delete log entries: `inserted` column repurposed to store deleted count; `updated` shown as "—".
+- Hydration error fixed: replaced `.toLocaleString()` with `.toLocaleString('en-IN')` for consistent server/client number formatting.
+
+**Import & Delete Templates:**
+- `app/api/template/[brand]/route.ts`: GET endpoint for template CSV downloads.
+- Headers hardcoded from `LookupDost File template.xlsx` — exact original format: Hitachi (49 cols), Godrej (46 cols), Samsung (24 cols).
+- Delete template: `Plan ID,Brand` (2 cols).
+- `components/ImportTemplateButtons.tsx`: Hitachi / Godrej / Samsung template buttons on Upload History page (top right).
+- Download Template button on Delete Records page (idle state).

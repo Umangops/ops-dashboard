@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 
+const fmt = (n: number) => n.toLocaleString('en-IN');
+
 interface ImportRow {
   id: string;
   brand: string;
@@ -13,6 +15,7 @@ interface ImportRow {
   updated: number;
   skipped: number;
   created_at: string;
+  type?: string | null;
 }
 
 interface Props {
@@ -67,11 +70,12 @@ export default function UploadHistoryTable({ imports }: Props) {
               <tr className="border-b border-line bg-subtle">
                 {[
                   'Date & Time',
+                  'Type',
                   'Brand',
                   'File Name',
                   'Uploaded By',
                   'Rows',
-                  'Inserted',
+                  'Inserted / Deleted',
                   'Updated',
                   'Skipped',
                 ].map((h) => (
@@ -87,44 +91,58 @@ export default function UploadHistoryTable({ imports }: Props) {
             <tbody>
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-14 text-center text-sm text-ink-3">
+                  <td colSpan={9} className="px-4 py-14 text-center text-sm text-ink-3">
                     No uploads yet
                     {brandFilter !== 'all' && ` for ${BRAND_LABELS[brandFilter] ?? brandFilter}`}.
                   </td>
                 </tr>
               )}
-              {filtered.map((row) => (
-                <tr
-                  key={row.id}
-                  className="border-b border-line last:border-0 transition-colors hover:bg-canvas"
-                >
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink">
-                    {format(parseISO(row.created_at), 'd MMM yyyy, h:mm a')}
-                  </td>
-                  <td className="px-4 py-3 font-medium text-ink">
-                    {BRAND_LABELS[row.brand] ?? row.brand}
-                  </td>
-                  <td
-                    className="max-w-[220px] truncate px-4 py-3 text-ink-2"
-                    title={row.file_name}
+              {filtered.map((row) => {
+                const isDelete = row.type === 'delete';
+                return (
+                  <tr
+                    key={row.id}
+                    className="border-b border-line last:border-0 transition-colors hover:bg-canvas"
                   >
-                    {row.file_name}
-                  </td>
-                  <td className="px-4 py-3 text-ink-2">{row.uploaded_by_name ?? '—'}</td>
-                  <td className="px-4 py-3 tabular-nums text-ink">
-                    {row.total_rows.toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 tabular-nums text-success">
-                    {row.inserted.toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 tabular-nums text-info">
-                    {row.updated.toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 tabular-nums text-warning">
-                    {row.skipped.toLocaleString()}
-                  </td>
-                </tr>
-              ))}
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink">
+                      {format(parseISO(row.created_at), 'd MMM yyyy, h:mm a')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          isDelete
+                            ? 'bg-danger/10 text-danger'
+                            : 'bg-success/10 text-success'
+                        }`}
+                      >
+                        {isDelete ? 'Delete' : 'Import'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-medium text-ink">
+                      {BRAND_LABELS[row.brand] ?? row.brand}
+                    </td>
+                    <td
+                      className="max-w-[220px] truncate px-4 py-3 text-ink-2"
+                      title={row.file_name}
+                    >
+                      {row.file_name}
+                    </td>
+                    <td className="px-4 py-3 text-ink-2">{row.uploaded_by_name ?? '—'}</td>
+                    <td className="px-4 py-3 tabular-nums text-ink">
+                      {fmt(row.total_rows)}
+                    </td>
+                    <td className={`px-4 py-3 tabular-nums ${isDelete ? 'text-danger' : 'text-success'}`}>
+                      {fmt(row.inserted)}
+                    </td>
+                    <td className="px-4 py-3 tabular-nums text-info">
+                      {isDelete ? '—' : fmt(row.updated)}
+                    </td>
+                    <td className="px-4 py-3 tabular-nums text-warning">
+                      {fmt(row.skipped)}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
