@@ -40,7 +40,7 @@
 - **Date range filter** — calendar picker for date columns.
 - **Select filter** — dropdown for status/boolean columns.
 - **Dynamic summary cards (Hitachi & Godrej)** — cards are generated live from the database using the `status_groups` RPC; they reflect whatever status values are actually in the `remarks` column. "Plan Inactive" (Hitachi) and "Not Booked" (Godrej) cards are hidden from the top but those rows still count in Total and appear in the table.
-- **Samsung summary cards** — show total records + top plan names (dynamic by `plan_name` count).
+- **Samsung summary cards** — store-wise partner cards: Total Plans (filter-responsive) + top 4 stores (all-time) + Other Partners. Clicking a store card sets the store_name filter.
 - **Import** — upload Excel or CSV, progress bar, inserts/updates via Supabase upsert, shows result tiles (Total / Inserted / Updated / Skipped), option to download skipped rows as CSV.
 - **Export** — downloads the currently visible (filtered) rows as a CSV.
 - **Upload history page** (`/uploads`) — shows all past import runs with filename, row counts, uploader name, and timestamp.
@@ -125,13 +125,14 @@ All SQL was run in the Supabase SQL Editor. Safe to re-run (idempotent).
 ## 6. Next Steps (in priority order)
 
 1. **Verify Hitachi and Godrej imports work end-to-end** after the `sheets` OOM fix — test with the real Excel file on localhost and then in production.
-2. **Samsung import strategy** — 149K rows cannot be imported from the browser. Options: (a) chunk the Excel into multiple CSV files and import each separately, (b) have the user upload to Supabase Storage and trigger a scheduled function, (c) use the existing `/public/import-worker.js` static Web Worker (already written, needs testing). Decide before proceeding.
+2. **Samsung import strategy** — 149K rows cannot be imported from the browser. Options: (a) chunk the Excel into multiple CSV files and import each separately, (b) have the user upload to Supabase Storage and trigger a scheduled function, (c) use the existing `/public/import-worker.js` static Web Worker (already written, needs testing). **After each Samsung import, refresh the 3 materialized views:** `REFRESH MATERIALIZED VIEW samsung_store_mv; REFRESH MATERIALIZED VIEW samsung_branch_mv; REFRESH MATERIALIZED VIEW samsung_partner_mv;`
 3. **Users / admin page** — if multiple staff members need separate logins or roles, add a simple user management page. Currently one shared login.
 4. **`middleware` → `proxy` migration** — pre-existing deprecation warning from Next.js 16. Run `npx @next/codemod@canary middleware-to-proxy .` when convenient; low priority.
 
 ---
 
 ## 7. Session Log
+
 
 ### 2026-10-02
 Project scaffolded from scratch. Created Next.js app, Supabase schema, brand config files, dashboard shell (header, sidebar, mobile drawer), login page, route protection, records table with filters, and summary cards. Deployed to Vercel.
@@ -159,3 +160,47 @@ Long session fixing two main issues:
 - **ExportDialog.tsx:** Cancel button (X) shown during fetch, `cancelledRef` pattern. Excel button disabled+dimmed when `forceCsv`. "Large export — downloading as CSV" note. Masking note: "Mobile, email, address, city and state are masked in downloads." Export button shows full unfiltered count.
 - **Brand configs:** `maskedColumnKeywords: ['mobile', 'phone', 'contact', 'email', 'address', 'city', 'state']` added to all 3 brands. `globalSearchColumns` and `maskedColumnKeywords` fields added to `BrandConfig` type.
 - Tested on localhost (Hitachi, 154 records with "shree jain" filter) — all 154 downloaded correctly. Commit: `bdc10a8`.
+
+### 2026-10-09 (Session 3)
+**Samsung store/branch searchable dropdowns + partner summary cards + DB space fix**
+
+**Dropdowns (store & branch):**
+- Added `SearchableDropdown` component (`components/ui/SearchableDropdown.tsx`) — search box, scrollable list, X clear, outside-click close, autoFocus on open.
+- `store_name` and `branch_name` columns switched to `filter: 'dropdown'` in `lib/brands/samsung.ts`. New `'dropdown'` FilterType added to `lib/brands/types.ts`.
+- `samsungStoreOptions` and `samsungBranchOptions` functions added to `lib/query.ts` — call Supabase RPCs.
+- `DataTable.tsx` fetches store options on mount, branch options cascade when store_name filter changes. Selecting a store clears branch filter.
+- `MobileFilterSheet.tsx` updated with same cascade logic.
+- `applyFilters` in `lib/query.ts` handles `'dropdown'` filter type via ILIKE exact match.
+
+**Partner summary cards:**
+- Samsung summary changed from plan-name cards to store-wise partner cards (`type: 'partner'`).
+- `PartnerSummary` interface added to `lib/brands/types.ts`.
+- `SummaryCards.tsx`: partner branch shows Total Plans (filter-responsive via `countBrand`) + top 4 stores (all-time from MV) + Other Partners (unclickable). Clicking a store card sets `store_name` filter.
+
+**DB fixes — timeouts and space:**
+- Root cause of dropdown/partner card 57014 timeouts: `DISTINCT` and `GROUP BY` on 603 MB table exceeded Supabase Free-tier 8-second API timeout even after indexes.
+- Created 3 materialized views: `samsung_store_mv` (distinct stores), `samsung_branch_mv` (distinct branches + store_key), `samsung_partner_mv` (store counts). Queries from these are instant.
+- Updated `samsung_store_options()` and `samsung_branch_options()` RPCs to read from MVs.
+- `SummaryCards` partner branch now reads `samsung_partner_mv` directly (no timeout).
+- `VACUUM FULL samsung_records` run in SQL Editor to reclaim dead-tuple bloat (~300 MB freed).
+- Samsung global search narrowed to `['activation_code', 'serial_number']` to avoid full-table OR scan timeout.
+- **Note:** Refreshing MVs manually required after new Samsung imports: `REFRESH MATERIALIZED VIEW samsung_store_mv; REFRESH MATERIALIZED VIEW samsung_branch_mv; REFRESH MATERIALIZED VIEW samsung_partner_mv;`
+- Commit: `636a372`.
+
+### 2026-11-24
+**Store/Distributor columns promoted from raw JSONB + search_text cleanup**
+
+**New DB columns (Hitachi & Godrej):**
+- `store_name text` added to `hitachi_records` — backfilled from `raw->>'Store Name'`.
+- `store_name text` + `distributor_name text` added to `godrej_records` — backfilled from `raw->>'Store Name'` and `raw->>'Distributor Name'`.
+- Both columns now show in the table with their own Filter search boxes.
+
+**Global search switched to `globalSearchColumns` for Hitachi & Godrej:**
+- `lib/brands/hitachi.ts`: added `store_name` to `columns` array + `globalSearchColumns: ['activation_code', 'customer_name', 'customer_mobile', 'serial_number', 'crm_id', 'store_name']`.
+- `lib/brands/godrej.ts`: added `store_name` + `distributor_name` to `columns` array + `globalSearchColumns: ['activation_code', 'customer_name', 'customer_mobile', 'serial_number', 'contract_id', 'store_name', 'distributor_name']`.
+- All three brands now use `globalSearchColumns` — `search_text` ILIKE path in `query.ts` is no longer used by any brand.
+
+**search_text cleanup (space saving ~80-100 MB after autovacuum):**
+- Dropped triggers `tg_hitachi_search` (hitachi_records) and `tg_godrej_search` (godrej_records).
+- Dropped `search_text` column from all three tables (`hitachi_records`, `godrej_records`, `samsung_records`).
+- Space not immediately visible — PostgreSQL marks space as dead tuples; autovacuum reclaims it in background (15-30 min).

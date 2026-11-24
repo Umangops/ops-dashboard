@@ -60,6 +60,14 @@ export const hitachi: BrandConfig = {
       globalSearch: true,
     },
     {
+      field: 'store_name',
+      header: 'Store Name',
+      label: 'Store Name',
+      type: 'text',
+      filter: 'search',
+      globalSearch: true,
+    },
+    {
       field: 'remarks',
       header: 'Remarks',
       label: 'Status',
@@ -76,6 +84,8 @@ export const hitachi: BrandConfig = {
       filter: 'search',
     },
   ],
+
+  globalSearchColumns: ['activation_code', 'customer_name', 'customer_mobile', 'serial_number', 'crm_id', 'store_name'],
 
   ignoredHeaders: ['Month', 'Year'],
 
