@@ -167,3 +167,65 @@ Do a final review before my demo:
 4. Give me a short list of anything I should test by hand on the live Vercel link.
 Do not add new features.
 ```
+
+## Prompt 15 — Search sab kuch dhoondhe (teeno brands)
+```
+Global search must find records by ANY text in the record, not only the display columns. Today searching "croma" on Samsung or "Hindustan Distributor" on Godrej returns nothing, because store name is either not in globalSearch or only inside the raw jsonb. Do NOT commit or push.
+
+1. For hitachi_records, godrej_records and samsung_records add a stored generated column search_text = lower() of all display columns + raw::text joined with spaces, with a GIN trigram index (gin_trgm_ops). If a generated column is not allowed for raw::text, use a trigger that fills search_text on insert/update instead, and backfill existing rows.
+2. Give me the SQL to run in the Supabase SQL Editor (safe to re-run: IF NOT EXISTS / CREATE OR REPLACE). Also add it to supabase/schema.sql.
+3. Change the global search in lib/query.ts to: search_text ILIKE '%<lowercased input>%' (keep phone normalisation and LIKE escaping). Column filters stay as they are.
+4. For Samsung also add store_name, branch_name, model_name and plan_name to globalSearch.
+5. Run npm run build. Tell me how to test: "croma" on Samsung, "Hindustan Distributor" on Godrej, a phone number on Hitachi.
+```
+
+## Prompt 16 — Poora export + masking
+
+```
+Fix Export and add data masking. Applies to Hitachi, Godrej and Samsung. Do NOT commit or push.
+
+PART A — Export ALL matching rows
+- Today export downloads only the current page (25/50/100 rows). It must export EVERY row that matches the current filters, global search and date range (e.g. all Croma rows), ignoring pagination.
+- Fetch in pages of 1000 using the same lib/query.ts filter builder, show progress "Preparing 12,000 / 48,500…" and a Cancel button.
+- Build CSV incrementally (array of string chunks → one Blob) so large exports don't run out of memory.
+- Excel (.xlsx) allowed up to 100,000 rows; above that, disable Excel and use CSV with the message "Large export — downloading as CSV".
+- The export dialog must show the real total count before download.
+
+PART B — Mask personal data in DOWNLOADED files only (the portal still shows full values)
+- Mask these columns in both "Dashboard columns" and "All columns" (raw) exports. Match column names case-insensitively, ignoring spaces/underscores:
+  • mobile / phone / contact number → keep first 2 and last 2 digits, mask the middle with * (8586057374 → 85******74)
+  • customer premium address / address → keep first 2 characters, rest *
+  • city → keep first 2 characters, rest *
+  • state → keep first 2 characters, rest * (match "state" as a whole word only, NOT "status")
+  • values with 4 or fewer characters → fully *
+  • empty values stay empty
+- Put the masking rules in one file lib/mask.ts and the list of masked column keywords in the brand config, so it is easy to change later.
+- Before finishing, print the exact list of columns that will be masked for each brand (from the brand config + the raw headers in the database), so I can check nothing is missed and nothing wrong is masked.
+- Add a small note in the export dialog: "Mobile, address, city and state are masked in downloads."
+
+Run npm run build and tell me how to test on localhost.
+
+```
+
+## Prompt 17 — Samsung store/branch filters + partner cards
+```
+Samsung page improvements. Do NOT commit or push.
+
+1. STORE + BRANCH DROPDOWNS (cascading)
+- Store Name and Branch Name column filters become searchable dropdowns: a list with scroll, a search box at the top, and "All" option.
+- Options come from the database (distinct values), not hard-coded. Create RPCs: samsung_store_options() and samsung_branch_options(p_store text) — if p_store is given, return only that store's branches. Add indexes if needed (149K rows). Give me the SQL to run.
+- When a store is selected (e.g. Croma), the Branch dropdown shows ONLY that store's branches. Changing the store clears the branch filter.
+- Both filters work together with all other filters, the cards and Export.
+- Store matching should ignore case and extra spaces.
+
+2. PARTNER SUMMARY CARDS (replace the plan cards)
+- REMOVE the plan-wise cards (Screen Protect, ADLD, Combo, Others) from the Samsung page. Plan filtering stays available through the Plan Name column dropdown.
+- Samsung cards are now: "Total Plans" first, then one card per store name: top 4 stores by count (e.g. Croma, Vijay Sales…) + "Other Partners" = all remaining stores combined. Dynamic, no hard-coded names; new partners appear automatically.
+- Counts follow the current filters (date, search, plan, branch, etc.). Clicking a partner card sets the Store filter; clicking again clears it. Total clears it. "Other Partners" is not clickable.
+- Use a store icon for partner cards and the same auto-fit grid layout as Hitachi/Godrej.
+- Update the Samsung brand config (summary type) and docs/PROGRESS.md accordingly.
+
+Run npm run build and tell me how to test on localhost.
+
+```
+
