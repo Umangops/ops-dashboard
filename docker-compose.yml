@@ -1,0 +1,18 @@
+services:
+  lookupdost:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lookupdost-app
+    restart: always
+    ports:
+      - "3032:3032"
+    environment:
+      - PORT=3032
+      - HOSTNAME=0.0.0.0
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+      - SALESDOST_SSO_URL=${SALESDOST_SSO_URL:-https://salesdost.zopper.com}
+      - SALESDOST_CLIENT_ID=${SALESDOST_CLIENT_ID:-sd_lookupdost_2026}
+      - SALESDOST_CLIENT_SECRET=${SALESDOST_CLIENT_SECRET:-f5a918e7c10b42de863d0b2f518e390c9162ab89c02e5f17d3a8264e107b539c}
+      - SESSION_SECRET=${SESSION_SECRET:-lookupdost_zopper_session_secret_2026_982347}

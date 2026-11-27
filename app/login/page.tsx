@@ -1,17 +1,29 @@
 'use client';
-import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, TrendingUp, AlertCircle } from 'lucide-react';
+import { useState, useEffect, Suspense, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Eye, EyeOff, TrendingUp, AlertCircle, ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import Button from '@/components/ui/Button';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd]   = useState(false);
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState('');
+
+  useEffect(() => {
+    const errorParam = searchParams.get('error');
+    if (errorParam === 'unauthorized') {
+      setError('Access Denied: Your SalesDost account lacks required permission (OPS_ADMIN or OPS_VIEW). Contact admin.');
+    } else if (errorParam === 'token_failed' || errorParam === 'server_error') {
+      setError('SalesDost SSO authentication failed. Please try again or use password.');
+    } else if (errorParam === 'no_code') {
+      setError('No authorization code received from SalesDost.');
+    }
+  }, [searchParams]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -37,6 +49,10 @@ export default function LoginPage() {
     router.refresh();
   }
 
+  function handleSalesdostLogin() {
+    window.location.href = '/lookupdost/api/auth/salesdost';
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
       <div
@@ -44,21 +60,40 @@ export default function LoginPage() {
         style={{ boxShadow: '0 4px 6px rgba(16,24,40,0.05), 0 10px 15px rgba(16,24,40,0.08)' }}
       >
         {/* Logo */}
-        <div className="mb-8 flex flex-col items-center">
+        <div className="mb-6 flex flex-col items-center">
           <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[10px] bg-primary">
             <TrendingUp size={24} className="text-white" />
           </div>
           <h1 className="text-[22px] font-semibold text-ink">LookupDost</h1>
-          <p className="mt-1 text-sm text-ink-3">Sign in to your account</p>
+          <p className="mt-1 text-sm text-ink-3">Operations & Warranty Dashboard</p>
         </div>
 
         {/* Error banner */}
         {error && (
           <div className="mb-5 flex items-start gap-3 rounded-[8px] border border-danger-border bg-danger-soft px-4 py-3">
             <AlertCircle size={16} className="mt-0.5 shrink-0 text-danger" />
-            <p className="text-sm text-danger">{error}</p>
+            <p className="text-sm text-danger leading-relaxed">{error}</p>
           </div>
         )}
+
+        {/* SalesDost SSO Button */}
+        <div className="mb-5">
+          <button
+            type="button"
+            onClick={handleSalesdostLogin}
+            className="flex w-full items-center justify-center gap-2.5 rounded-[8px] bg-[#1a56db] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#1648b8] active:scale-[0.99]"
+          >
+            <ShieldCheck size={18} />
+            <span>Sign in with SalesDost SSO</span>
+          </button>
+        </div>
+
+        {/* Divider */}
+        <div className="mb-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-line" />
+          <span className="text-xs font-medium uppercase tracking-wider text-ink-3">or password</span>
+          <div className="h-px flex-1 bg-line" />
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Email */}
@@ -124,5 +159,13 @@ export default function LoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+      <LoginForm />
+    </Suspense>
   );
 }

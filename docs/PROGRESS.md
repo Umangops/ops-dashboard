@@ -50,6 +50,8 @@
 - **Stale-while-revalidate** — table data is cached client-side and refreshed in the background for faster navigation.
 - **`test-data/` in `.gitignore`** — customer Excel files are never committed.
 - **`scripts/test-import.mjs`** — local Node script to benchmark parsing without touching Supabase.
+- **SalesDost SSO Integration** — OAuth 2.0 authorization code flow integrated with SalesDost IdP (`salesdost.zopper.com`). Role mapping via user permissions (`OPS_ADMIN` ➔ `admin`, `OPS_VIEW` ➔ `viewer`).
+- **Subpath `/lookupdost` deployment** — configured Next.js `basePath: '/lookupdost'` and Nginx reverse proxy block on `salesdost.zopper.com` (port 3032).
 
 ---
 
@@ -229,3 +231,26 @@ Long session fixing two main issues:
 - Delete template: `Plan ID,Brand` (2 cols).
 - `components/ImportTemplateButtons.tsx`: Hitachi / Godrej / Samsung template buttons on Upload History page (top right).
 - Download Template button on Delete Records page (idle state).
+
+### 2026-11-27
+**SalesDost SSO Integration + `/lookupdost` Subpath Deployment Configuration**
+
+**Next.js & Nginx Subpath Routing (`/lookupdost`):**
+- Configured `basePath: '/lookupdost'` in `next.config.ts`.
+- Connected to host `10.0.0.82` via bastion `13.127.240.17` (`gateway.sh`).
+- Allocated available port **3032** on the server.
+- Added reverse proxy `location /lookupdost/` block with 50M `client_max_body_size` and timeouts to `/etc/nginx/sites-enabled/salesdost.zopper.conf`. Tested and reloaded Nginx (`sudo nginx -t && sudo nginx -s reload`) successfully.
+
+**SalesDost SSO Client & Permission-based Role Registration:**
+- Registered client `sd_lookupdost_2026` in SalesDost MongoDB `Client` collection with callback URLs (`https://salesdost.zopper.com/lookupdost/api/auth/callback/salesdost`, `http://localhost:3000/lookupdost/api/auth/callback/salesdost`, and port 3032).
+- Defined permission-based access control: `OPS_ADMIN` (admin role) and `OPS_VIEW` (viewer role) instead of creating separate top-level role documents.
+- Assigned `OPS_ADMIN` permission to `vishalshukla2043+ad@gmail.com` in SalesDost MongoDB.
+
+**Auth Flow & Edge-Compatible Session:**
+- `lib/session.ts`: Built Web Crypto API (`crypto.subtle`) HMAC-SHA256 session encoder/decoder compatible with Next.js Edge Runtime and server components.
+- `app/api/auth/salesdost/route.ts`: Initiates OAuth 2.0 redirect to `salesdost.zopper.com/api/oauth/authorize`.
+- `app/api/auth/callback/salesdost/route.ts`: Exchanges code for access token, fetches UserInfo, verifies `OPS_ADMIN`/`OPS_VIEW` permissions, sets secure `lookupdost_session` cookie.
+- `middleware.ts`: Validates both SalesDost SSO session cookie and Supabase session, protects `/lookupdost` routes.
+- `app/(dashboard)/layout.tsx` & `app/(dashboard)/delete/page.tsx`: Seamlessly adapts fullName and role from either SSO session or Supabase profile.
+- `app/login/page.tsx`: Added "Sign in with SalesDost SSO" button with error banner handling (`unauthorized`, `token_failed`, etc.).
+- Build verified cleanly with Turbopack (`npm run build`).
