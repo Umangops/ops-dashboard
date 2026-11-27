@@ -14,7 +14,12 @@ const BRAND_LABEL: Record<string, string> = {
   samsung: 'Samsung',
 };
 
-export default function DeletePage() {
+interface Props {
+  userId?: string;
+  userName?: string;
+}
+
+export default function DeletePage({ userId = 'admin', userName = 'Admin' }: Props) {
   const [step, setStep] = useState<Step>('idle');
   const [preview, setPreview] = useState<DeletePreview | null>(null);
   const [result, setResult] = useState<DeleteResult | null>(null);
@@ -55,17 +60,11 @@ export default function DeletePage() {
     setError(null);
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('full_name')
-        .eq('id', user!.id)
-        .single();
       const res = await executeDelete(
         preview,
         supabase,
-        user!.id,
-        (profile as { full_name?: string } | null)?.full_name ?? user!.email ?? 'Admin',
+        userId,
+        userName,
       );
       setResult(res);
       setStep('done');

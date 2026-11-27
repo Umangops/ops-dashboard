@@ -1,25 +1,19 @@
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import UploadHistoryTable from '@/components/UploadHistoryTable';
 import ImportTemplateButtons from '@/components/ImportTemplateButtons';
+import { verifySessionToken } from '@/lib/session';
 
 export default async function UploadsPage() {
+  const cookieStore = await cookies();
+  const ssoCookie = cookieStore.get('lookupdost_session')?.value;
+  const ssoUser = ssoCookie ? await verifySessionToken(ssoCookie) : null;
+
+  if (!ssoUser) redirect('/login');
+  if (ssoUser.role !== 'admin') redirect('/hitachi');
+
   const supabase = await createClient();
-
-  // Auth + admin check
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect('/login');
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (profile?.role !== 'admin') redirect('/hitachi');
 
   // Fetch all imports, newest first
   const { data: imports } = await supabase

@@ -29,6 +29,9 @@ export async function middleware(request: NextRequest) {
 
   // Not logged in (or visiting /login without error) → redirect directly to SalesDost SSO (opens Choose Account screen)
   if (!isAuthenticated) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const authUrl = request.nextUrl.clone();
     authUrl.pathname = '/api/auth/salesdost';
     if (pathname !== '/login' && pathname !== '/') {
