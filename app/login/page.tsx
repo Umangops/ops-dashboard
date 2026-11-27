@@ -53,7 +53,7 @@ function LoginForm() {
             className="flex w-full items-center justify-center gap-3 rounded-[10px] bg-[#1a56db] px-5 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#1648b8] hover:shadow-lg active:scale-[0.99]"
           >
             <ShieldCheck size={20} />
-            <span>Sign in with SalesDost SSO</span>
+            <span>Switch Account / Sign in with SalesDost</span>
           </button>
         </div>
 

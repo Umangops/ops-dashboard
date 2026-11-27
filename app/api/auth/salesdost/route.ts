@@ -13,13 +13,17 @@ export async function GET(request: NextRequest) {
 
   // When basePath is configured, callback is under /lookupdost
   const redirectUri = process.env.SALESDOST_REDIRECT_URI || `${origin}/lookupdost/api/auth/callback/salesdost`;
-  const state = crypto.randomBytes(16).toString('hex');
+
+  const returnTo = request.nextUrl.searchParams.get('return_to') || '/hitachi';
+  const random = crypto.randomBytes(16).toString('hex');
+  const state = `${random}_${Buffer.from(returnTo).toString('base64url')}`;
 
   const authorizeUrl = new URL('/api/oauth/authorize', ssoBaseUrl);
   authorizeUrl.searchParams.set('client_id', clientId);
   authorizeUrl.searchParams.set('redirect_uri', redirectUri);
   authorizeUrl.searchParams.set('response_type', 'code');
   authorizeUrl.searchParams.set('state', state);
+  authorizeUrl.searchParams.set('prompt', 'select_account'); // Enforce choose account screen on SalesDost SSO
 
   const response = NextResponse.redirect(authorizeUrl.toString());
   response.cookies.set('oauth_state', state, {

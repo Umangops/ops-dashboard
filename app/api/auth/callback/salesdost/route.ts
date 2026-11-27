@@ -87,7 +87,20 @@ export async function GET(request: NextRequest) {
       permissions,
     });
 
-    const targetUrl = new URL('/lookupdost/hitachi', origin);
+    // Extract return_to from state if provided
+    const state = searchParams.get('state');
+    let returnTo = '/lookupdost/hitachi';
+    if (state && state.includes('_')) {
+      try {
+        const b64 = state.split('_')[1];
+        const decoded = Buffer.from(b64, 'base64url').toString('utf-8');
+        if (decoded.startsWith('/') && !decoded.startsWith('//')) {
+          returnTo = `/lookupdost${decoded.replace(/^\/lookupdost/, '')}`;
+        }
+      } catch (e) {}
+    }
+
+    const targetUrl = new URL(returnTo, origin);
     const response = NextResponse.redirect(targetUrl.toString());
 
     response.cookies.set('lookupdost_session', sessionToken, {
