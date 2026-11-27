@@ -5,5 +5,5 @@ import { redirect } from 'next/navigation';
 export async function signOut() {
   const cookieStore = await cookies();
   cookieStore.delete('lookupdost_session');
-  redirect('/login');
+  redirect('https://salesdost.zopper.com/work');
 }
