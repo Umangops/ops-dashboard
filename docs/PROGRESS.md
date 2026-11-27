@@ -252,5 +252,7 @@ Long session fixing two main issues:
 - `app/api/auth/callback/salesdost/route.ts`: Exchanges code for access token, fetches UserInfo, verifies `OPS_ADMIN`/`OPS_VIEW` permissions, sets secure `lookupdost_session` cookie.
 - `middleware.ts`: Validates both SalesDost SSO session cookie and Supabase session, protects `/lookupdost` routes.
 - `app/(dashboard)/layout.tsx` & `app/(dashboard)/delete/page.tsx`: Seamlessly adapts fullName and role from either SSO session or Supabase profile.
-- `app/login/page.tsx`: Added "Sign in with SalesDost SSO" button with error banner handling (`unauthorized`, `token_failed`, etc.).
+- `app/login/page.tsx`: Exclusively enforce SalesDost SSO login. Removed email/password inputs completely.
 - Build verified cleanly with Turbopack (`npm run build`).
+- Deployed on server `10.0.0.82` inside Docker container (`lookupdost-app`) on port `3032`, served via Nginx reverse proxy at `https://salesdost.zopper.com/lookupdost`.
+- Code pushed to Bitbucket (`git@bitbucket.org:teamblackswan/workdesk.git`) on branch `lookupdost`.
