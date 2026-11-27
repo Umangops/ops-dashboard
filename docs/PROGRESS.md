@@ -260,4 +260,6 @@ Long session fixing two main issues:
 - Bypassed intermediate `/login` screen completely: unauthenticated requests and `/login` browse now redirect directly to SalesDost SSO authorize endpoint with `prompt=select_account`. This presents the SalesDost multi-account "Choose an account" picker (`/oauth/choose-account`) directly to users, allowing selection or adding of multiple accounts.
 - Preserved return destination (`return_to`) in OAuth state for returning users to their requested route after auth.
 - Rebuilt and started the Docker container (`lookupdost-app`) on port 3032 on `10.0.0.82`.
-- Code pushed to Bitbucket (`git@bitbucket.org:teamblackswan/workdesk.git`) on branch `lookupdost`.
+- Updated `app/actions.ts` `signOut` to redirect directly to `https://salesdost.zopper.com/work` upon logging out of LookupDost.
+- Integrated LookupDost into WorkDost (`workdesk` repo `main` branch): added `LookupDost` navigation item in `Sidebar.tsx` and in `TopNav.tsx` workspace dropdown. Rebuilt and started `workdost-frontend` container on port 3011 on `10.0.0.82`.
+- Code pushed to Bitbucket (`git@bitbucket.org:teamblackswan/workdesk.git`) on both `lookupdost` and `main` branches.
