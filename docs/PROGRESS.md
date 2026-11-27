@@ -257,5 +257,7 @@ Long session fixing two main issues:
 - Deployed on server `10.0.0.82` inside Docker container (`lookupdost-app`) on port `3032`, served via Nginx reverse proxy at `https://salesdost.zopper.com/lookupdost`.
 - Fixed Nginx trailing-slash redirect loop (`location = /lookupdost` ping-pong with Next.js) — now resolves cleanly to `/lookupdost/login` (HTTP 200).
 - Configured Supabase credentials (`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`) in `.env.local` and `docker-compose.yml` build args, resolving the runtime error `435601892` on brand pages (`/hitachi`, etc.).
+- Bypassed intermediate `/login` screen completely: unauthenticated requests and `/login` browse now redirect directly to SalesDost SSO authorize endpoint with `prompt=select_account`. This presents the SalesDost multi-account "Choose an account" picker (`/oauth/choose-account`) directly to users, allowing selection or adding of multiple accounts.
+- Preserved return destination (`return_to`) in OAuth state for returning users to their requested route after auth.
 - Rebuilt and started the Docker container (`lookupdost-app`) on port 3032 on `10.0.0.82`.
 - Code pushed to Bitbucket (`git@bitbucket.org:teamblackswan/workdesk.git`) on branch `lookupdost`.
