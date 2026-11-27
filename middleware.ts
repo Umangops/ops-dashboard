@@ -1,46 +1,16 @@
-import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifySessionToken } from '@/lib/session';
 
 export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({ request });
-
-  // 1. Check SalesDost SSO session cookie
-  const ssoCookie = request.cookies.get('lookupdost_session')?.value;
-  const ssoUser = ssoCookie ? await verifySessionToken(ssoCookie) : null;
-
-  // 2. Check Supabase session
-  let supabaseUser = null;
-  try {
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value }) =>
-              request.cookies.set(name, value),
-            );
-            response = NextResponse.next({ request });
-            cookiesToSet.forEach(({ name, value, options }) =>
-              response.cookies.set(name, value, options),
-            );
-          },
-        },
-      },
-    );
-    const { data } = await supabase.auth.getUser();
-    supabaseUser = data?.user;
-  } catch {}
-
-  const isAuthenticated = Boolean(ssoUser || supabaseUser);
   const { pathname } = request.nextUrl;
 
   const publicPaths = ['/login', '/preview', '/api/auth'];
   const isPublic = publicPaths.some((p) => pathname.startsWith(p));
+
+  // Check SalesDost SSO session cookie
+  const ssoCookie = request.cookies.get('lookupdost_session')?.value;
+  const ssoUser = ssoCookie ? await verifySessionToken(ssoCookie) : null;
+  const isAuthenticated = Boolean(ssoUser);
 
   // Not logged in → send to login
   if (!isAuthenticated && !isPublic) {
@@ -56,7 +26,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return response;
+  return NextResponse.next({ request });
 }
 
 export const config = {
