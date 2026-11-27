@@ -10,7 +10,7 @@ function LoginForm() {
   useEffect(() => {
     const errorParam = searchParams.get('error');
     if (errorParam === 'unauthorized') {
-      setError('Access Denied: Your SalesDost account lacks required permission (OPS_ADMIN or OPS_VIEW). Contact admin.');
+      setError('Access Denied: You do not have permission to perform this action. Contact administrator.');
     } else if (errorParam === 'token_failed' || errorParam === 'server_error') {
       setError('SalesDost SSO authentication failed. Please try again.');
     } else if (errorParam === 'no_code') {

@@ -63,19 +63,10 @@ export async function GET(request: NextRequest) {
     const userData = await userRes.json();
     const permissions: string[] = userData.permissions || [];
 
-    // 3. Check Permissions for Ops Dashboard (LookupDost)
-    let role: 'admin' | 'viewer' | null = null;
-    if (permissions.includes('OPS_ADMIN')) {
-      role = 'admin';
-    } else if (permissions.includes('OPS_VIEW')) {
-      role = 'viewer';
-    }
-
-    if (!role) {
-      console.warn(`[SSO CALLBACK] User ${userData.email} denied access: missing OPS_ADMIN or OPS_VIEW.`);
-      loginUrl.searchParams.set('error', 'unauthorized');
-      return NextResponse.redirect(loginUrl.toString());
-    }
+    // 3. Assign Role for Ops Dashboard (LookupDost):
+    // - OPS_ADMIN permission grants 'admin' role
+    // - All authenticated SalesDost users automatically receive 'viewer' role
+    const role: 'admin' | 'viewer' = permissions.includes('OPS_ADMIN') ? 'admin' : 'viewer';
 
     // 4. Create secure signed Session
     const sessionToken = await createSessionToken({
