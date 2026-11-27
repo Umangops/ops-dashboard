@@ -255,4 +255,5 @@ Long session fixing two main issues:
 - `app/login/page.tsx`: Exclusively enforce SalesDost SSO login. Removed email/password inputs completely.
 - Build verified cleanly with Turbopack (`npm run build`).
 - Deployed on server `10.0.0.82` inside Docker container (`lookupdost-app`) on port `3032`, served via Nginx reverse proxy at `https://salesdost.zopper.com/lookupdost`.
+- Fixed Nginx trailing-slash redirect loop (`location = /lookupdost` ping-pong with Next.js) — now resolves cleanly to `/lookupdost/login` (HTTP 200).
 - Code pushed to Bitbucket (`git@bitbucket.org:teamblackswan/workdesk.git`) on branch `lookupdost`.
