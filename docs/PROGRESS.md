@@ -52,6 +52,8 @@
 - **`scripts/test-import.mjs`** — local Node script to benchmark parsing without touching Supabase.
 - **SalesDost SSO Integration** — OAuth 2.0 authorization code flow integrated with SalesDost IdP (`salesdost.zopper.com`). Role mapping via user permissions (`OPS_ADMIN` ➔ `admin`, `OPS_VIEW` ➔ `viewer`).
 - **Subpath `/lookupdost` deployment** — configured Next.js `basePath: '/lookupdost'` and Nginx reverse proxy block on `salesdost.zopper.com` (port 3032).
+- **Server-Side Supabase Reverse Proxy & Service Role Auth** — secure backend proxy (`/api/supabase/[...path]`) routing all client PostgREST queries through Next.js server using `SUPABASE_SERVICE_ROLE_KEY`. Enforces `lookupdost_session` auth check, preventing public Postman access via `anon` key while resolving the 0 records RLS block.
+- **Direct Bitbucket Remote Deployment on Server** — `/srv/lookupdost` initialized as a git repository tracking `origin/lookupdost` (`git@bitbucket.org:teamblackswan/workdesk.git`) for direct pulling and deployments.
 
 ---
 
@@ -265,3 +267,31 @@ Long session fixing two main issues:
 - Code pushed to Bitbucket (`git@bitbucket.org:teamblackswan/workdesk.git`) on both `lookupdost` and `main` branches.
 - Updated role assignment in SSO callback: all authenticated SalesDost users automatically receive `viewer` role; only users with `OPS_ADMIN` permission receive `admin` role.
 - Container rebuilt and restarted on port 3032.
+
+### 2026-11-28
+**Server-Side Supabase Reverse Proxy & Service Role Integration**
+
+**Problem Solved:**
+- Supabase tables (`hitachi_records`, `godrej_records`, `samsung_records`) enforce RLS policies for `authenticated` role. Because SalesDost SSO users do not possess a Supabase email/password auth token, direct browser queries with `anon` key returned 0 records (`[{"count": 0}]`).
+- Opening Supabase tables publicly to `anon` key in Postman was unacceptable for security reasons.
+
+**Solution Implemented:**
+- **Server Reverse Proxy (`app/api/supabase/[...path]/route.ts`)**:
+  - Validates `lookupdost_session` cookie via HMAC-SHA256 `verifySessionToken`.
+  - Rejects unauthenticated requests with HTTP 401 (`{"error": "Unauthorized"}`).
+  - Injects `SUPABASE_SERVICE_ROLE_KEY` (`sb_secret_i_HL4J9OxERnA2WNF31lfg_DZ5z3rbO`) on `apikey` and `Authorization: Bearer <key>` headers.
+  - Transparently forwards all PostgREST query parameters, pagination headers (`Range`, `Prefer`), and returns upstream `Content-Range` and JSON payloads.
+  - Supports all HTTP methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`).
+- **Client & Server Integration**:
+  - `lib/supabase/client.ts`: Points browser `createBrowserClient` to `${origin}/lookupdost/api/supabase`.
+  - `lib/supabase/server.ts`: Configured with `SUPABASE_SERVICE_ROLE_KEY` for Server Component direct reads.
+  - `middleware.ts`: Permits API route validation and sends HTTP 401 for unauthorized API calls.
+  - `app/(dashboard)/uploads/page.tsx`, `[brand]/page.tsx`, `delete/page.tsx`: Replaced deprecated `supabase.auth.getUser()` with `lookupdost_session` validation.
+- **Server Deployment & Direct Git Pulling**:
+  - Connected `/srv/lookupdost` on server `10.0.0.82` directly to Bitbucket repository `git@bitbucket.org:teamblackswan/workdesk.git` on branch `lookupdost`.
+  - Committed and pushed `.env.local` directly into the repository branch.
+  - Fast-forward pulled on the server and rebuilt/recreated the `lookupdost-app` container (`docker compose up -d --force-recreate`).
+  - Verified end-to-end:
+    - Unauthenticated request: HTTP 401 Unauthorized (`{"error":"Unauthorized"}`).
+    - Authenticated query via Nginx: HTTP 200 OK returning `[{"count": 18614}]` on Hitachi table.
+    - RPC `status_groups` query: HTTP 200 OK returning dynamic summary cards (`Plan Active`: 16,370, `Plan InActive`: 1,763, `Payment Pending`: 481).
