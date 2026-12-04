@@ -205,6 +205,57 @@ Long session fixing two main issues:
 - Dropped `search_text` column from all three tables (`hitachi_records`, `godrej_records`, `samsung_records`).
 - Space not immediately visible — PostgreSQL marks space as dead tuples; autovacuum reclaims it in background (15-30 min).
 
+### 2026-11-28
+**Incentive section (new, separate from brands)**
+
+**Database:**
+- `incentive_uploads` table: one row per `as_on_date` (unique), tracks file_name, row_count, uploaded_by.
+- `incentive_entries` table: 25 columns from finance file + generated `status` (text before first comma of `final_status`) + `status_reason` (text after comma). Unique on `(executive_user_id, as_on_date)`. FK to `incentive_uploads` with ON DELETE CASCADE.
+- RLS policies same style as other tables (admin write, authenticated read).
+- SQL added to `supabase/schema.sql` and run in Supabase SQL Editor.
+
+**Import (`lib/incentive-import.ts`):**
+- Browser-side, XLSX only-target-sheet pattern (same as other brands).
+- Finance file has ~44 columns; import picks only the 25 needed by header name matching (case-insensitive, strips underscores, spaces, and periods — needed because file uses "Txn. Amount", "Nature Of Txn.").
+- Transaction Date: text in US month-first format "11/19/2026 10:28:17 AM" parsed correctly; Excel serials with potential day/month swap detected using Month column ("Nov'26").
+- Skips rows with empty Executive User ID; deduplicates by Executive User ID (last row wins).
+- Upserts `incentive_uploads` on conflict `as_on_date` (re-upload same date updates rows).
+- Upserts entries in 1000-row batches on `(executive_user_id, as_on_date)`.
+- Also logs to main `imports` table (brand = 'incentive') for Upload History.
+
+**UI:**
+- `/incentive` page (admin-only) with date selector chips, summary cards (Total / Paid / Not to Release / Total Closing), paginated table (50/page), expandable rows showing all 25 fields.
+- TDS (2% of closing_amount) and Net Payable calculated in browser — not stored in DB.
+- `IncentiveImportDialog`: "File as on" date picker (default today) + drag-drop file upload + progress bar.
+- Sidebar: "Incentive" link added under Admin section.
+- Upload History: "Incentive" filter chip + label added.
+- Delete Records: supports `Brand = Incentive`, deletes by `executive_user_id` (removes all date entries for that executive).
+- Import Template: `/api/template/incentive` returns 25-column CSV template.
+
+**Bug fixed:** React `key` prop warning on expandable table rows — switched `<>` fragment to `<React.Fragment key={row.id}>`.
+
+### 2026-11-28 (Session 2)
+**Incentive list page enhancement (Prompt 19)**
+
+**UI overhaul (`components/IncentivePage.tsx` rewritten):**
+- **Sidebar moved:** Incentive link moved from Admin section to Brands section (under Samsung), with ₹ icon. Accessible to all logged-in users (not admin-only).
+- **File dropdown:** Replaces date chips; shows all `as_on_date` values newest-first with row count. Default = latest.
+- **4 summary cards:**
+  - Total Executives (count + total closing)
+  - Wallet Amount (sum of closing balances)
+  - Paid (count + sum of Net Payable, clickable to filter table)
+  - Not Released (count, reason breakdown e.g. "Account no. 10 · PAN 6 · IFSC 1", clickable to filter table)
+- **Table columns:** Executive ID, Name (business_name shown as "Channel" instead of numeric ID), Month, Closing, TDS (2%), Net Payable, Final Status badge (green Paid / red Not to release with reason), Bank UTR.
+- **Column filters:** Text inputs for ID/Name/UTR; dropdowns for Channel (by business_name), Month, Final Status.
+- **Global search:** Searches executive_user_id, executive_name, beneficiary_name, bank_utr, pan_number.
+- **Pagination:** 50 rows per page, same style as other pages.
+- **Export CSV:** All filtered rows with masking in download only (bank_account→last 4, IFSC→first 4, PAN→first 2 + last 1).
+- **Mobile view:** Card-style layout for small screens.
+- **Channel fix:** Channel column shows `business_name` (e.g. Godrej) instead of numeric channel ID.
+
+**`lib/mask.ts`:** Added `maskBankAccount`, `maskIFSC`, `maskPAN` functions.
+**`app/(dashboard)/incentive/page.tsx`:** Passes `isAdmin` flag; accessible to all authenticated users.
+
 ### 2026-11-24 (Session 2)
 **Delete Records feature + Import Templates**
 
@@ -229,3 +280,70 @@ Long session fixing two main issues:
 - Delete template: `Plan ID,Brand` (2 cols).
 - `components/ImportTemplateButtons.tsx`: Hitachi / Godrej / Samsung template buttons on Upload History page (top right).
 - Download Template button on Delete Records page (idle state).
+
+### 2026-12-04 (Session 4)
+**Master Delete (Clear Brand Data)**
+
+**Supabase RPC `clear_brand_records(p_brands text[])`:**
+- Takes array of brand keys (`hitachi`, `godrej`, `samsung`, `incentive`).
+- Deletes all rows from the corresponding table for each selected brand.
+- For `incentive`: also clears `incentive_uploads` table.
+- For `samsung`: auto-refreshes all 3 materialized views after deletion.
+- Returns `jsonb` with deleted row counts per brand.
+- SECURITY DEFINER so anon/authenticated users can call it safely.
+
+**Delete Records page — Danger Zone section:**
+- New "Danger Zone" panel at the bottom of the idle state (admin-only page).
+- "Clear Brand Data…" button opens a confirmation modal.
+- Modal has: brand checkboxes (Hitachi / Godrej / Samsung / Incentive), warning text, `DELETE ALL` text input (must match exactly to unlock), spinner during deletion, and a success summary showing deleted counts per brand.
+- Upload history (`imports` table) is preserved.
+- `components/DeletePage.tsx` updated with new state + modal.
+
+### 2026-12-04 (Session 3)
+**Template download fix (production)**
+- Root cause: middleware was running on `/api/template/*` routes. In production, `supabase.auth.getUser()` was returning null for the download request → middleware redirected to `/login` HTML → browser saved that HTML as "godrej.htm" (File wasn't available on site error).
+- Fix: added `api/` to the middleware matcher exclusion so all `/api/*` routes bypass the middleware entirely. Auth redirect is irrelevant for API endpoints anyway.
+- File changed: `middleware.ts` matcher updated.
+
+### 2026-12-04 (Session 2)
+**Incentive page UI overhaul + Passbook export**
+
+**Column changes (Incentive list table):**
+- Month column removed; Distributor Name column added (with text filter above it).
+- `distributor_name` added to global search — searching a distributor name now filters all their entries.
+- Table font reduced (`text-sm` → `text-xs`), cell padding tightened (`px-4 py-2.5` → `px-3 py-2`) so all columns fit cleanly.
+
+**Not to release layout fix:**
+- Final Status cell: reason text removed from below badge — badge only.
+- Bank UTR column repurposed: shows UTR for Paid rows, shows `status_reason` for Not to release rows.
+- Column header renamed "UTR / REASON"; filter placeholder updated to match.
+
+**Passbook export:**
+- "Export Excel" button added to Passbook section header (top right).
+- Downloads `Passbook_<Name>_<ID>.xlsx` with columns: Date, Entry, Amount, TDS, Net to Bank, UTR, Balance.
+- Uses dynamic `import('xlsx')` (same pattern as rest of app).
+
+**Latest Record section cleanup (Executive detail page):**
+- Warranty ID, Serial Number, Customer State hidden from both the key fields grid and the "Show all 25 fields" collapsible section.
+
+### 2026-12-04
+**UI fixes + column hiding + Samsung auto-refresh**
+
+**Double × in search bar fixed:**
+- `FilterBar.tsx`: changed `type="search"` to `type="text"` — Chrome's native clear button was appearing alongside the custom one.
+
+**Irrelevant columns hidden from drawer + export (Godrej & Hitachi):**
+- Added `excludedRawKeys?: string[]` to `BrandConfig` type (`lib/brands/types.ts`).
+- `godrej.ts`: 14 columns excluded — Brand Warranty Duration, Business ID, display_plan_name, Insured_Company, Insured_Status, los_number, parent_channel, payment_mode, Product_Category_ID, Product_Coverage, sla_number, source, Warranty Verified, Warranty_Mode.
+- `hitachi.ts`: 15 columns excluded — same list plus Business Name and Distributor Name.
+- `RecordDrawer.tsx`: filters `excludedRawKeys` out of the "All Data" section.
+- `lib/export.ts`: filters `excludedRawKeys` out of the "All columns" export.
+- Data still stored in `raw` JSONB in DB — fully reversible.
+
+**Samsung MVs auto-refresh after import:**
+- Created `refresh_samsung_mvs()` RPC in Supabase (SECURITY DEFINER, refreshes all 3 MVs).
+- `ImportDialog.tsx`: after Samsung import completes, automatically calls `supabase.rpc('refresh_samsung_mvs')` with "Refreshing partner cards…" progress message. No more manual SQL needed.
+
+**Samsung branch dropdown duplicates fixed:**
+- Root cause: `branch_name` data has mixed casing in DB ("Ahmedabad(Ashram Rd) Br" vs "AHMEDABAD(ASHRAM RD) BR").
+- Recreated `samsung_branch_options` RPC with `DISTINCT ON (UPPER(branch_name))` and `UPPER(b.store_key) = UPPER(p_store)` for case-insensitive store filtering. All branches now deduplicated and shown in UPPER case.

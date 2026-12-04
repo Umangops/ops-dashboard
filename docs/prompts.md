@@ -229,3 +229,26 @@ Run npm run build and tell me how to test on localhost.
 
 ```
 
+## Prompt 19 — Incentive section (new, separate from brands)
+```
+(See PROGRESS.md 2026-11-28 entry for full details)
+Built incentive_uploads + incentive_entries tables, browser-side import with 25-column header matching,
+/incentive page with date chips, summary cards, paginated table, expandable rows, TDS/Net calculated in browser.
+Header normalizer strips periods to handle "Txn. Amount" / "Nature Of Txn." from finance file.
+```
+
+## Prompt 18 — Supabase RLS policy check + deployed site debug
+```
+Deployed site pe data show nahi ho raha tha. Steps taken:
+
+1. Senior ne ye SQL diya tha (RLS policies reset karne ke liye):
+   - drop + recreate SELECT policies on hitachi_records, godrej_records, samsung_records, imports with using(true)
+
+2. SQL run karne se pehle existing policies check kiye — sab tables pe SELECT policy already qual = true thi.
+   Matlab RLS issue nahi tha, SQL run karne ki zaroorat nahi thi (run karo toh bhi safe — sirf policy naam change hoga).
+
+3. Real issue — data show na hone ki asli wajah identify nahi hui (env variables ya koi aur config issue deployed site pe).
+
+Next: deployed site ka URL + console errors check karo to find root cause.
+```
+
