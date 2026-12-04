@@ -2,12 +2,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { TrendingUp, ChevronLeft, Upload, Trash2, X } from 'lucide-react';
+import { TrendingUp, ChevronLeft, Upload, Trash2, X, IndianRupee } from 'lucide-react';
 
 const brandItems = [
-  { label: 'Hitachi', href: '/hitachi', initial: 'H' },
-  { label: 'Godrej',  href: '/godrej',  initial: 'G' },
-  { label: 'Samsung', href: '/samsung', initial: 'S' },
+  { label: 'Hitachi',   href: '/hitachi',   initial: 'H' },
+  { label: 'Godrej',    href: '/godrej',    initial: 'G' },
+  { label: 'Samsung',   href: '/samsung',   initial: 'S' },
+  { label: 'Incentive', href: '/incentive', icon: IndianRupee },
 ];
 
 interface Props {

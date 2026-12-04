@@ -1,3 +1,22 @@
+// Incentive-specific masks
+export function maskBankAccount(val: string): string {
+  if (!val) return val;
+  if (val.length <= 4) return '*'.repeat(val.length);
+  return '*'.repeat(val.length - 4) + val.slice(-4);
+}
+
+export function maskIFSC(val: string): string {
+  if (!val) return val;
+  if (val.length <= 4) return val;
+  return val.slice(0, 4) + '*'.repeat(val.length - 4);
+}
+
+export function maskPAN(val: string): string {
+  if (!val) return val;
+  if (val.length <= 3) return '*'.repeat(val.length);
+  return val.slice(0, 2) + '*'.repeat(Math.max(0, val.length - 3)) + val.slice(-1);
+}
+
 const MOBILE_KEYWORDS = ['mobile', 'phone', 'contact'];
 const TEXT2_KEYWORDS  = ['address', 'city', 'state'];
 

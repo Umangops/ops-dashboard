@@ -2,8 +2,8 @@
 
 import { Download } from 'lucide-react';
 
-const BRANDS = ['hitachi', 'godrej', 'samsung'] as const;
-const LABEL: Record<string, string> = { hitachi: 'Hitachi', godrej: 'Godrej', samsung: 'Samsung' };
+const BRANDS = ['hitachi', 'godrej', 'samsung', 'incentive'] as const;
+const LABEL: Record<string, string> = { hitachi: 'Hitachi', godrej: 'Godrej', samsung: 'Samsung', incentive: 'Incentive' };
 
 export default function ImportTemplateButtons() {
   return (

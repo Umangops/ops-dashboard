@@ -34,6 +34,13 @@ const HEADERS: Record<string, string[]> = {
     'Product_Category','Product_Serial_Number','Product Purchased Date','display_plan_name',
     'Samsung Policy ID','PID',
   ],
+  incentive: [
+    'Transaction ID','Transaction Date','Month','Executive User ID','Executive Name',
+    'Beneficiary Name','Bank Account Number','IFSC Code','Wallet ID','Txn Amount',
+    'Closing Amount','Nature of Txn','Warranty ID','Serial Number','Channel',
+    'Business Name','Customer State','Distributor Name','SO Name','Credit Source',
+    'PAN Number','PAN Status','Remarks','Final Status','Bank UTR',
+  ],
 };
 
 function toCSVRow(headers: string[]): string {

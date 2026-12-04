@@ -26,6 +26,7 @@ const BRAND_LABELS: Record<string, string> = {
   hitachi: 'Hitachi',
   godrej: 'Godrej',
   samsung: 'Samsung',
+  incentive: 'Incentive',
 };
 
 export default function UploadHistoryTable({ imports }: Props) {
@@ -41,6 +42,7 @@ export default function UploadHistoryTable({ imports }: Props) {
     { key: 'hitachi', label: 'Hitachi' },
     { key: 'godrej', label: 'Godrej' },
     { key: 'samsung', label: 'Samsung' },
+    { key: 'incentive', label: 'Incentive' },
   ];
 
   return (
