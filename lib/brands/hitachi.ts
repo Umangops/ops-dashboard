@@ -110,4 +110,22 @@ export const hitachi: BrandConfig = {
   mobileFields: ['customer_name', 'customer_mobile', 'serial_number', 'purchase_date'],
 
   maskedColumnKeywords: ['mobile', 'phone', 'contact', 'email', 'address', 'city', 'state'],
+
+  excludedRawKeys: [
+    'Business ID',
+    'display_plan_name',
+    'Insured_Company',
+    'Insured_Status',
+    'payment_mode',
+    'parent_channel',
+    'los_number',
+    'Product_Category_ID',
+    'Product_Coverage',
+    'sla_number',
+    'source',
+    'Warranty Verified',
+    'Warranty_Mode',
+    'Business Name',
+    'Distributor Name',
+  ],
 };

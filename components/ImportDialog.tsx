@@ -132,6 +132,10 @@ export default function ImportDialog({
           userName,
           (msg, pct) => setProgress({ msg, pct }),
         );
+        if (brand.key === 'samsung') {
+          setProgress({ msg: 'Refreshing partner cards…', pct: 98 });
+          await supabase.rpc('refresh_samsung_mvs');
+        }
         setResult(res);
         setPhase('done');
       } catch (err) {

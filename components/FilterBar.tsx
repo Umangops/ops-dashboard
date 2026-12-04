@@ -102,7 +102,7 @@ export default function FilterBar({ brand, actionSlot }: FilterBarProps) {
         aria-hidden
       />
       <input
-        type="search"
+        type="text"
         value={localQ}
         onChange={(e) => handleSearch(e.target.value)}
         placeholder="Search by Plan ID, phone, IMEI…"

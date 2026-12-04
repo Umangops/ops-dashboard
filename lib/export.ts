@@ -104,10 +104,11 @@ export async function exportBrand(
   // Collect raw keys
   const rawKeys: string[] = [];
   if (opts.columns === 'all') {
+    const excluded = new Set(brand.excludedRawKeys ?? []);
     const seen = new Set<string>();
     for (const row of allRows) {
       const raw = row['raw'] as Record<string, unknown> | null;
-      if (raw) Object.keys(raw).forEach((k) => seen.add(k));
+      if (raw) Object.keys(raw).forEach((k) => { if (!excluded.has(k)) seen.add(k); });
     }
     rawKeys.push(...seen);
   }

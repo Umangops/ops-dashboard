@@ -4,6 +4,15 @@ const BRAND_TABLE: Record<string, string> = {
   hitachi: 'hitachi_records',
   godrej: 'godrej_records',
   samsung: 'samsung_records',
+  incentive: 'incentive_entries',
+};
+
+// Incentive entries are keyed by executive_user_id (not activation_code)
+const BRAND_ID_COL: Record<string, string> = {
+  hitachi: 'activation_code',
+  godrej: 'activation_code',
+  samsung: 'activation_code',
+  incentive: 'executive_user_id',
 };
 
 export interface DeletePreviewRow {
@@ -86,7 +95,7 @@ export async function previewDelete(
 
   if (validRows.length === 0) {
     throw new Error(
-      'No valid rows found. Ensure Brand column contains Hitachi, Godrej, or Samsung.',
+      'No valid rows found. Ensure Brand column contains Hitachi, Godrej, Samsung, or Incentive.',
     );
   }
 
@@ -96,15 +105,16 @@ export async function previewDelete(
 
   for (const [brand, rows] of Object.entries(byBrand)) {
     const table = BRAND_TABLE[brand];
+    const idCol = BRAND_ID_COL[brand];
     const codes = rows.map((r) => r.activation_code);
     const CHUNK = 500;
     for (let i = 0; i < codes.length; i += CHUNK) {
       const chunk = codes.slice(i, i + CHUNK);
       const { data } = await supabase
         .from(table)
-        .select('activation_code')
-        .in('activation_code', chunk);
-      data?.forEach((r) => foundSet.add(`${brand}:${r.activation_code}`));
+        .select(idCol)
+        .in(idCol, chunk);
+      data?.forEach((r) => foundSet.add(`${brand}:${(r as unknown as Record<string, unknown>)[idCol]}`));
     }
   }
 
@@ -134,6 +144,7 @@ export async function executeDelete(
 
   for (const [brand, rows] of Object.entries(byBrand)) {
     const table = BRAND_TABLE[brand];
+    const idCol = BRAND_ID_COL[brand];
     const codes = rows.map((r) => r.activation_code);
 
     // Delete in 500-row chunks to avoid URL length limits
@@ -143,7 +154,7 @@ export async function executeDelete(
       const { error } = await supabase
         .from(table)
         .delete()
-        .in('activation_code', chunk);
+        .in(idCol, chunk);
       if (error) throw new Error(`Delete failed for ${brand}: ${error.message}`);
     }
 

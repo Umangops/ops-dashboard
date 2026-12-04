@@ -131,4 +131,21 @@ export const godrej: BrandConfig = {
   mobileFields: ['customer_name', 'customer_mobile', 'serial_number', 'remarks'],
 
   maskedColumnKeywords: ['mobile', 'phone', 'contact', 'email', 'address', 'city', 'state'],
+
+  excludedRawKeys: [
+    'Brand Warranty Duration',
+    'Business ID',
+    'display_plan_name',
+    'Insured_Company',
+    'Insured_Status',
+    'los_number',
+    'parent_channel',
+    'payment_mode',
+    'Product_Category_ID',
+    'Product_Coverage',
+    'sla_number',
+    'source',
+    'Warranty Verified',
+    'Warranty_Mode',
+  ],
 };

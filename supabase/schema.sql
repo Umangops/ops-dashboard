@@ -261,6 +261,77 @@ update samsung_records set search_text = lower(
 
 -- ─────────────────────────────────────────────────────────────────────────────
 
+-- ───────── Incentive tables ─────────
+create table if not exists incentive_uploads (
+  id bigint generated always as identity primary key,
+  as_on_date date not null unique,
+  file_name text,
+  row_count int default 0,
+  uploaded_by uuid references auth.users(id),
+  created_at timestamptz default now()
+);
+
+create table if not exists incentive_entries (
+  id bigint generated always as identity primary key,
+  upload_id bigint references incentive_uploads(id) on delete cascade,
+  as_on_date date not null,
+  transaction_id text,
+  transaction_date timestamptz,
+  month text,
+  executive_user_id text not null,
+  executive_name text,
+  beneficiary_name text,
+  bank_account_number text,
+  ifsc_code text,
+  wallet_id text,
+  txn_amount numeric,
+  closing_amount numeric,
+  nature_of_txn text,
+  warranty_id text,
+  serial_number text,
+  channel text,
+  business_name text,
+  customer_state text,
+  distributor_name text,
+  so_name text,
+  credit_source text,
+  pan_number text,
+  pan_status text,
+  remarks text,
+  final_status text,
+  bank_utr text,
+  status text generated always as (
+    nullif(trim(split_part(coalesce(final_status, ''), ',', 1)), '')
+  ) stored,
+  status_reason text generated always as (
+    nullif(trim(split_part(coalesce(final_status, ''), ',', 2)), '')
+  ) stored,
+  created_at timestamptz default now(),
+  unique (executive_user_id, as_on_date)
+);
+
+create index if not exists inc_entries_exec_id on incentive_entries (executive_user_id);
+create index if not exists inc_entries_date    on incentive_entries (as_on_date desc);
+create index if not exists inc_entries_status  on incentive_entries (status);
+
+alter table incentive_uploads enable row level security;
+alter table incentive_entries enable row level security;
+
+create policy "auth read incentive_uploads"   on incentive_uploads for select to authenticated using (true);
+create policy "admin insert incentive_uploads" on incentive_uploads for insert to authenticated with check (is_admin());
+create policy "admin update incentive_uploads" on incentive_uploads for update to authenticated using (is_admin());
+create policy "admin delete incentive_uploads" on incentive_uploads for delete to authenticated using (is_admin());
+
+create policy "auth read incentive_entries"   on incentive_entries for select to authenticated using (true);
+create policy "admin insert incentive_entries" on incentive_entries for insert to authenticated with check (is_admin());
+create policy "admin update incentive_entries" on incentive_entries for update to authenticated using (is_admin());
+create policy "admin delete incentive_entries" on incentive_entries for delete to authenticated using (is_admin());
+
+-- imports table: type column (added if not already present)
+alter table imports add column if not exists type text default 'import';
+
+-- ─────────────────────────────────────────────────────────────────────────────
+
 create or replace function status_groups(p_table text)
 returns table(key text, label text, total bigint)
 language plpgsql stable security invoker set search_path = public as $$

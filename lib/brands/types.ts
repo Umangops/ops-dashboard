@@ -55,4 +55,6 @@ export interface BrandConfig {
   // Use for tables where no search_text GIN index exists (disk space constraint).
   globalSearchColumns?: string[];
   maskedColumnKeywords?: string[];
+  // Raw JSONB keys to hide from the Record Drawer and "All columns" export.
+  excludedRawKeys?: string[];
 }

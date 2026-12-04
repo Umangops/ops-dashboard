@@ -92,8 +92,11 @@ export default function RecordDrawer({ row, brand, onClose }: RecordDrawerProps)
 
   // Raw extra fields (from jsonb)
   const rawData = row['raw'] as Record<string, unknown> | null;
+  const excludedRaw = new Set(brand.excludedRawKeys ?? []);
   const rawEntries = rawData
-    ? Object.entries(rawData).sort(([a], [b]) => a.localeCompare(b))
+    ? Object.entries(rawData)
+        .filter(([k]) => !excludedRaw.has(k))
+        .sort(([a], [b]) => a.localeCompare(b))
     : [];
 
   // Last updated
