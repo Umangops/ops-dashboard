@@ -16,6 +16,7 @@ export interface ExportOptions {
 export type ExportProgressFn = (msg: string, pct: number) => void;
 
 export const MAX_XLSX_ROWS = 100_000;
+export const MAX_EXPORT_ROWS = 500;
 const PAGE_SIZE = 1_000;
 
 function fmtCell(val: unknown, type: string): string {
@@ -32,7 +33,7 @@ function fmtCell(val: unknown, type: string): string {
   return String(val);
 }
 
-function applyMask(s: string, maskType: 'mobile' | 'text2' | 'email' | null): string {
+function applyMask(s: string, maskType: 'mobile' | 'imei' | 'text2' | 'email' | null): string {
   if (!maskType || !s) return s;
   return maskStr(s, maskType);
 }
@@ -63,6 +64,7 @@ export async function exportBrand(
   opts: ExportOptions,
   onProgress?: ExportProgressFn,
   isCancelled?: () => boolean,
+  customFilename?: string,
 ): Promise<void> {
   onProgress?.('Preparing…', 5);
 
@@ -74,14 +76,15 @@ export async function exportBrand(
   while (true) {
     if (isCancelled?.()) return;
 
+    const remaining = MAX_EXPORT_ROWS - allRows.length;
     const { data, count, error } = await queryBrand(supabase, brand, {
       ...filters,
       page: String(page),
-      pageSize: String(PAGE_SIZE),
+      pageSize: String(Math.min(PAGE_SIZE, remaining)),
     });
     if (error) throw new Error(error);
 
-    if (page === 1) total = count;
+    if (page === 1) total = Math.min(count, MAX_EXPORT_ROWS);
     allRows.push(...data);
 
     const fetched = allRows.length;
@@ -91,7 +94,7 @@ export async function exportBrand(
       pct,
     );
 
-    if (data.length < PAGE_SIZE) break;
+    if (data.length < Math.min(PAGE_SIZE, remaining) || allRows.length >= MAX_EXPORT_ROWS) break;
     page++;
   }
 
@@ -131,7 +134,7 @@ export async function exportBrand(
   const headers = [...cols.map((c) => c.label), ...rawKeys];
 
   const today = format(new Date(), 'yyyy-MM-dd');
-  const baseName = `${brand.label}_Export_${today}`;
+  const baseName = customFilename?.trim() || `${brand.label}_Export_${today}`;
 
   if (opts.format === 'csv') {
     // Incremental CSV build

@@ -17,7 +17,7 @@ export function maskPAN(val: string): string {
   return val.slice(0, 2) + '*'.repeat(Math.max(0, val.length - 3)) + val.slice(-1);
 }
 
-const MOBILE_KEYWORDS = ['mobile', 'phone', 'contact'];
+const MOBILE_KEYWORDS = ['mobile', 'phone', 'contact', 'imei'];
 const TEXT2_KEYWORDS  = ['address', 'city', 'state'];
 
 function norm(s: string): string {
@@ -27,12 +27,14 @@ function norm(s: string): string {
 export function getMaskType(
   colName: string,
   keywords: string[],
-): 'mobile' | 'text2' | 'email' | null {
+): 'mobile' | 'imei' | 'text2' | 'email' | null {
   const n = norm(colName);
   for (const kw of keywords) {
     const nkw = norm(kw);
     if (nkw === 'email') {
       if (n.includes('email')) return 'email';
+    } else if (nkw === 'imei') {
+      if (n.includes('imei')) return 'imei';
     } else if (MOBILE_KEYWORDS.includes(nkw)) {
       if (n.includes(nkw)) return 'mobile';
     } else if (nkw === 'state') {
@@ -47,7 +49,7 @@ export function getMaskType(
   return null;
 }
 
-export function maskStr(val: string, type: 'mobile' | 'text2' | 'email'): string {
+export function maskStr(val: string, type: 'mobile' | 'imei' | 'text2' | 'email'): string {
   if (!val) return val;
   if (type === 'email') {
     const at = val.indexOf('@');
@@ -58,6 +60,10 @@ export function maskStr(val: string, type: 'mobile' | 'text2' | 'email'): string
       return local.slice(0, 2) + '*'.repeat(local.length - 2) + domain;
     }
     // no @ — fall through to text2
+  }
+  if (type === 'imei') {
+    if (val.length <= 4) return '*'.repeat(val.length);
+    return '*'.repeat(Math.max(0, val.length - 4)) + val.slice(-4);
   }
   if (val.length <= 4) return '*'.repeat(val.length);
   if (type === 'mobile') {

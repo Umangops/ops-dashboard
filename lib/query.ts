@@ -162,6 +162,20 @@ export async function samsungPartnerCounts(
   }));
 }
 
+// Returns the latest value of the brand's date field — used to compute the 3-month export cutoff.
+export async function getMaxDate(
+  supabase: SupabaseClient,
+  brand: BrandConfig,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from(brand.table)
+    .select(brand.dateField)
+    .order(brand.dateField, { ascending: false })
+    .limit(1);
+  if (error || !data?.length) return null;
+  return ((data[0] as unknown as Record<string, unknown>)[brand.dateField] as string) ?? null;
+}
+
 // Samsung RPC — returns plan names sorted by count desc.
 export async function samsungPlanCounts(
   supabase: SupabaseClient,

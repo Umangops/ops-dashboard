@@ -84,5 +84,5 @@ export const samsung: BrandConfig = {
   // Only trigram-indexed columns — store/branch filtering now via dropdowns.
   globalSearchColumns: ['activation_code', 'serial_number'],
 
-  maskedColumnKeywords: ['mobile', 'phone', 'contact', 'email', 'address', 'city', 'state'],
+  maskedColumnKeywords: ['mobile', 'phone', 'contact', 'imei', 'email', 'address', 'city', 'state'],
 };
