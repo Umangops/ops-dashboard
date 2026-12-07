@@ -1,23 +1,18 @@
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { cookies } from 'next/headers';
 import DeletePage from '@/components/DeletePage';
+import { verifySessionToken } from '@/lib/session';
 
 export default async function DeleteRecordsPage() {
-  const supabase = await createClient();
+  const cookieStore = await cookies();
+  const ssoCookie = cookieStore.get('lookupdost_session')?.value;
+  const ssoUser = ssoCookie ? await verifySessionToken(ssoCookie) : null;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  if (!ssoUser) redirect('/login');
+  if (ssoUser.role !== 'admin') redirect('/hitachi');
 
-  if (!user) redirect('/login');
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (profile?.role !== 'admin') redirect('/hitachi');
+  const userId = ssoUser.userId || 'admin';
+  const userName = ssoUser.fullName || ssoUser.username || ssoUser.email || 'Admin';
 
   return (
     <div className="flex flex-col gap-4">
@@ -27,7 +22,7 @@ export default async function DeleteRecordsPage() {
           Upload a CSV or Excel file with Plan ID and Brand columns to remove records from the database.
         </p>
       </div>
-      <DeletePage />
+      <DeletePage userId={userId} userName={userName} />
     </div>
   );
 }

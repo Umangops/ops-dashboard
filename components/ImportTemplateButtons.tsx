@@ -11,7 +11,7 @@ export default function ImportTemplateButtons() {
       {BRANDS.map((brand) => (
         <a
           key={brand}
-          href={`/api/template/${brand}`}
+          href={`/lookupdost/api/template/${brand}`}
           download
           className="flex h-8 items-center gap-1.5 rounded-[6px] border border-line bg-surface px-3 text-xs font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
         >

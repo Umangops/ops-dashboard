@@ -1,8 +1,10 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { format, parseISO } from 'date-fns';
 import { getBrand } from '@/lib/brands';
 import { createClient } from '@/lib/supabase/server';
+import { verifySessionToken } from '@/lib/session';
 import SummaryCards from '@/components/SummaryCards';
 import FilterBar from '@/components/FilterBar';
 import DataTable from '@/components/DataTable';
@@ -20,24 +22,16 @@ export default async function BrandPage({ params }: Props) {
   const brand = getBrand(brandKey);
   if (!brand) notFound();
 
+  // Session check via SalesDost SSO
+  const cookieStore = await cookies();
+  const ssoCookie = cookieStore.get('lookupdost_session')?.value;
+  const ssoUser = ssoCookie ? await verifySessionToken(ssoCookie) : null;
+
+  const isAdmin = ssoUser?.role === 'admin';
+  const userId = ssoUser?.userId ?? 'sso-user';
+  const userName = ssoUser?.fullName || ssoUser?.username || ssoUser?.email || 'User';
+
   const supabase = await createClient();
-
-  // User identity — used for admin check and import attribution
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = user
-    ? await supabase
-        .from('profiles')
-        .select('role, full_name')
-        .eq('id', user.id)
-        .single()
-    : { data: null };
-
-  const isAdmin = profile?.role === 'admin';
-  const userId = user?.id ?? '';
-  const userName = profile?.full_name ?? user?.email ?? 'Unknown';
 
   // Latest import for this brand — "Last updated" subtitle
   const { data: lastImport } = await supabase

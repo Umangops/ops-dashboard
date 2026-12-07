@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { verifySessionToken } from '@/lib/session';
 import IncentiveExecutivePage from '@/components/IncentiveExecutivePage';
 
 interface Props {
@@ -10,16 +12,13 @@ export default async function ExecutiveDetailRoute({ params }: Props) {
   const { executive_user_id } = await params;
   const id = decodeURIComponent(executive_user_id);
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+  const cookieStore = await cookies();
+  const ssoCookie = cookieStore.get('lookupdost_session')?.value;
+  const ssoUser = ssoCookie ? await verifySessionToken(ssoCookie) : null;
+  if (!ssoUser) redirect('/login');
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = ssoUser.role === 'admin';
+  const supabase = await createClient();
 
   // Fetch ALL entries for this executive (all upload dates)
   const { data: entries } = await supabase
