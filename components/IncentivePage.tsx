@@ -247,9 +247,10 @@ export default function IncentivePage({ initialDates, userId, userName, isAdmin 
     if (fId.trim()) rows = rows.filter((r) => r.executive_user_id.toLowerCase().includes(fId.toLowerCase()));
     if (fName.trim()) rows = rows.filter((r) => r.executive_name?.toLowerCase().includes(fName.toLowerCase()));
     if (fUtr.trim()) rows = rows.filter((r) => r.bank_utr?.toLowerCase().includes(fUtr.toLowerCase()));
-    if (fChannel) rows = rows.filter((r) => r.business_name === fChannel);
+    if (fChannel) rows = rows.filter((r) => r.channel === fChannel);
     if (fDistributor.trim()) rows = rows.filter((r) => r.distributor_name?.toLowerCase().includes(fDistributor.toLowerCase()));
-    if (fStatus) rows = rows.filter((r) => r.status === fStatus);
+    if (fStatus === 'Paid') rows = rows.filter((r) => r.status === 'Paid');
+    else if (fStatus === 'Not to release') rows = rows.filter((r) => r.status !== 'Paid' && r.status !== null);
 
     // Sort
     rows = [...rows].sort((a, b) => {
@@ -263,12 +264,12 @@ export default function IncentivePage({ initialDates, userId, userName, isAdmin 
   }, [allEntries, globalQ, fId, fName, fUtr, fChannel, fDistributor, fStatus, sortCol, sortDir]);
 
   // ── dropdown options ──────────────────────────────────────────────────────
-  const channelOptions = useMemo(() => [...new Set(allEntries.map((r) => r.business_name).filter(Boolean) as string[])].sort(), [allEntries]);
+  const channelOptions = useMemo(() => [...new Set(allEntries.map((r) => r.channel).filter(Boolean) as string[])].sort(), [allEntries]);
   const monthOptions = useMemo(() => [...new Set(allEntries.map((r) => r.month).filter(Boolean) as string[])].sort(), [allEntries]);
 
-  // ── cards data ────────────────────────────────────────────────────────────
-  const paidRows = useMemo(() => filtered.filter((r) => r.status === 'Paid'), [filtered]);
-  const notRelRows = useMemo(() => filtered.filter((r) => r.status !== 'Paid' && r.status !== null), [filtered]);
+  // ── cards data — always from full dataset, not affected by status filter ──
+  const paidRows = useMemo(() => allEntries.filter((r) => r.status === 'Paid'), [allEntries]);
+  const notRelRows = useMemo(() => allEntries.filter((r) => r.status !== 'Paid' && r.status !== null), [allEntries]);
 
   const totalClosing = useMemo(() => filtered.reduce((s, r) => s + (r.closing_amount ?? 0), 0), [filtered]);
   const paidNet = useMemo(() => paidRows.reduce((s, r) => s + (net(r.closing_amount) ?? 0), 0), [paidRows]);
@@ -277,8 +278,10 @@ export default function IncentivePage({ initialDates, userId, userName, isAdmin 
   const reasonBreakdown = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const r of notRelRows) {
-      const abbr = abbreviateReason(r.status_reason ?? '');
-      counts[abbr] = (counts[abbr] ?? 0) + 1;
+      const label = r.status_reason?.trim()
+        ? abbreviateReason(r.status_reason)
+        : (r.status ?? 'Other');
+      counts[label] = (counts[label] ?? 0) + 1;
     }
     return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4);
   }, [notRelRows]);
@@ -573,7 +576,7 @@ export default function IncentivePage({ initialDates, userId, userName, isAdmin 
                               </Link>
                             </td>
                             <td className="px-3 py-2 text-ink max-w-[140px] truncate" title={row.executive_name ?? ''}>{row.executive_name ?? '—'}</td>
-                            <td className="px-3 py-2 text-ink-2 whitespace-nowrap">{row.business_name ?? row.channel ?? '—'}</td>
+                            <td className="px-3 py-2 text-ink-2 whitespace-nowrap">{row.channel ?? '—'}</td>
                             <td className="px-3 py-2 text-ink-2 max-w-[140px] truncate" title={row.distributor_name ?? ''}>{row.distributor_name ?? '—'}</td>
                             <td className="px-3 py-2 tabular-nums text-ink whitespace-nowrap">{fmtCur(row.closing_amount)}</td>
                             <td className="px-3 py-2 tabular-nums text-warning whitespace-nowrap">
@@ -662,7 +665,7 @@ export default function IncentivePage({ initialDates, userId, userName, isAdmin 
                       <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
                         {[
                           ['Name', row.executive_name],
-                          ['Channel', row.business_name ?? row.channel],
+                          ['Channel', row.channel],
                           ['Distributor', row.distributor_name],
                           ['Closing', fmtCur(row.closing_amount)],
                           ['Net Payable', isPaid ? fmtCur(n) : '—'],
