@@ -13,13 +13,5 @@ services:
     environment:
       - PORT=3032
       - HOSTNAME=0.0.0.0
-      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-https://cvaukaariozbpfpvezfu.supabase.co}
-      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN2YXVrYWFyaW96YnBmcHZlemZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4NzM1MDAsImV4cCI6MjEwNjQ0OTUwMH0.ux_n0RpxmZVJuCelrUVJLvevLbAm7X8A_ppBrliNsE8}
-      - SALESDOST_SSO_URL=${SALESDOST_SSO_URL:-https://salesdost.zopper.com}
-      - SALESDOST_CLIENT_ID=${SALESDOST_CLIENT_ID:-sd_lookupdost_2026}
-      - SALESDOST_CLIENT_SECRET=${SALESDOST_CLIENT_SECRET:-f5a918e7c10b42de863d0b2f518e390c9162ab89c02e5f17d3a8264e107b539c}
-      - SESSION_SECRET=${SESSION_SECRET:-lookupdost_zopper_session_secret_2026_982347}
-      - SUPABASE_URL=${SUPABASE_URL:-https://cvaukaariozbpfpvezfu.supabase.co}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-sb_secret_i_HL4J9OxERnA2WNF31lfg_DZ5z3rbO}
     env_file:
       - .env.local
