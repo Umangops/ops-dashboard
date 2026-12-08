@@ -4,16 +4,14 @@ import { cookies } from 'next/headers';
 export async function createClient() {
   const cookieStore = await cookies();
 
-  // Only use service role key if it looks like a real JWT (starts with eyJ).
-  // The docker-compose default is a placeholder that Supabase rejects.
-  const srk = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const apiKey = (srk && srk.startsWith('eyJ'))
-    ? srk
-    : process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceRoleKey) {
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is required');
+  }
 
   return createServerClient(
     process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    apiKey,
+    serviceRoleKey,
     {
       cookies: {
         getAll() {
